@@ -1,0 +1,58 @@
+// Few notes captured while understanding the PZEM-004T-V4 module.
+// Infor Mostly from datasheet.
+// -----------------------------------------------------------------
+//
+// Physical layer UART to TTL communication interface
+// Baud rate =m9600, 8 data bits, 1 stop bit, no parity
+//
+
+// Application layer protocol :  Modbus-RTU 
+// -------------------------------------------
+// Supported function codes :
+// - 0x03 (Read Holding Register), 
+// - 0x04 (Read Input Register), 
+// - 0x06 (Write Single Register), 
+// - 0x41 (Calibration) : only for internal use (address can be only 0xF8), used for factory
+//          calibration and return to factory maintenance occasions, after the function code to increase 
+//          16-bit password, the default password is 0x3721
+//- 0x42 (Reset energy).etc.
+//
+// Address range : 0x01 ~ 0xF7. 
+// ---------------------------------
+// - address 0x00 : broadcast address, the slave does not need to reply the master. 
+// - address 0xF8 : general address, this address can be only used in single-slave environment and 
+//  can be used for calibration etc.operation.
+
+// The command format(master) - total of 8 bytes:
+// ----------------------------------------------
+// Slave Address + 0x04 + Register Address High Byte + Register Address Low Byte + Number
+// of Registers High Byte + Number of Registers Low Byte + CRC Check High Byte + CRC Check Low Byte.
+
+// The reply (from slave i.e PZEM-004Tv4) :
+// -----------------------------------------------
+// 1) Correct Reply: 
+// Slave Address + 0x04 + Number of Bytes + Register 1 Data High Byte +
+// Register 1 Data Low Byte + ... + CRC Check High Byte + CRC Check Low Byte
+// 2) Error Reply: 
+//  Slave address + 0x84 + Abnormal code + CRC check high byte + CRC check low byte
+
+// Abnormal codes are :
+// - 0x01 : Illegal function
+// - 0x02 : Illegal address
+// - 0x03 : Illegal data
+// - 0x04 : Slave error
+
+//-------------------------------------------------------------------
+//Reg. address      Description                 Resolution
+//-------------------------------------------------------------------
+// 0x0000      Voltage value               1LSB correspond to 0.1V
+// 0x0001      Current value low 16 bits   1LSB correspond to 0.001A
+// 0x0002      Current value high 16 bits  
+// 0x0003      Power value low 16 bits     1LSB correspond to 0.1W
+// 0x0004      Power value high 16 bits
+// 0x0005      Energy value low 16 bits    1LSB correspond to 1Wh
+// 0x0006      Energy value high 16 bits
+// 0x0007      Frequency value             1LSB correspond to 0.1Hz
+// 0x0008      Power factor value          1LSB correspond to 0.01
+// 0x0009      Alarm status                0xFFFF is alarm, 0x0000 is not alarm      
+                                        
